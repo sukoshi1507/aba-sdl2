@@ -1,0 +1,95 @@
+#define ONEBUTTON_TEST
+#include "main.cpp"
+#include <cassert>
+#include <sys/stat.h>
+#include <unistd.h>
+
+static void sessions(const TitleInfo &info, int value) {
+    Input a{true}, pause{false, true}, back{false, false, true};
+    Session s(info, 17);
+    assert(s.record == 0);
+    s.tick(a);
+    for (int i = 0; i < 18; i++)
+        s.tick({i % 5 == 1});
+    s.tick(pause);
+    for (int i = 0; i < 50; i++)
+        s.tick(a);
+    assert(s.state == Session::Pause && s.game->ticks == 18);
+    s.tick(pause);
+    for (int i = 0; i < 3000 && s.state == Session::Playing; i++)
+        s.tick({&info == titles ? i % 36 == 12 : i % 23 < 6});
+    int score = s.game->score, frames = s.game->ticks;
+    assert(s.state == Session::Over && score > 0);
+    assert(Session(info, 1).record == score);
+    for (int i = 0; i < 180; i++)
+        s.tick({});
+    assert(s.state == Session::Replay);
+    draw(s);
+    for (int i = 0; i < frames; i++)
+        s.tick({});
+    assert(s.game->over && s.game->score == score && s.game->ticks == frames);
+    s.game->score = 999999;
+    s.tick(back);
+    assert(s.record == score && s.state == Session::Title);
+    s.tick(a);
+    s.game->score = value;
+    assert(mkdir(s.temp.c_str(), 0700) == 0);
+    s.tick(back);
+    assert(s.dirty && s.record == value && s.state == Session::Title);
+    assert(rmdir(s.temp.c_str()) == 0);
+    s.tick({});
+    s.tick(back);
+    assert(s.quit && !s.dirty && Session(info, 1).record == value);
+    printf("%s replay %d frames, %d points, save retry OK\n", info.id, frames, score);
+}
+int main() {
+    screen = SDL_CreateRGBSurfaceWithFormat(0, 640, 480, 32, SDL_PIXELFORMAT_RGB888);
+    assert(screen);
+    int value = 100000;
+    for (auto &t : titles)
+        sessions(t, ++value);
+    value = 100000;
+    for (auto &t : titles)
+        assert(Session(t, 9).record == ++value);
+    Ropes r;
+    r.reset();
+    for (int i = 0; i < 25; i++)
+        r.advance(false);
+    assert(r.ground && r.points > 0);
+    r.advance(true);
+    assert(r.v == -5);
+    for (int i = 0; i < 100 && !r.over; i++)
+        r.advance(false);
+    assert(r.score > 0);
+    assert(!SDL_Init(SDL_INIT_JOYSTICK | SDL_INIT_AUDIO));
+    SDL_AudioSpec want{};
+    want.freq = 44100;
+    want.channels = 1;
+    want.format = AUDIO_S16SYS;
+    want.samples = 512;
+    auto dev = SDL_OpenAudioDevice(nullptr, 0, &want, nullptr, 0);
+    assert(dev);
+    play(dev, 1);
+    assert(SDL_GetQueuedAudioSize(dev) > 0);
+    SDL_CloseAudioDevice(dev);
+#if SDL_VERSION_ATLEAST(2, 0, 14)
+    int id = SDL_JoystickAttachVirtual(SDL_JOYSTICK_TYPE_GAMECONTROLLER, 2, 8, 1);
+    Controller pad;
+    pad.js = SDL_JoystickOpen(id);
+    assert(pad.js);
+    SDL_JoystickSetVirtualAxis(pad.js, 0, 22000);
+    SDL_JoystickSetVirtualButton(pad.js, 0, 1);
+    SDL_JoystickUpdate();
+    auto in = pad.poll();
+    assert(in.a);
+    SDL_JoystickSetVirtualButton(pad.js, 6, 1);
+    SDL_JoystickSetVirtualButton(pad.js, 7, 1);
+    SDL_JoystickUpdate();
+    in = pad.poll();
+    assert(in.start && in.back);
+    SDL_JoystickClose(pad.js);
+    SDL_JoystickDetachVirtual(id);
+#endif
+    SDL_FreeSurface(screen);
+    SDL_Quit();
+}

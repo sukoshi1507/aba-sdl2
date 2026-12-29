@@ -1,0 +1,28 @@
+# Petit Games for Pinedra Collection
+
+An unofficial fan port (portage de fan) by sukoshi1507. Four separate entries launch a shared C++17 SDL2 executable with built-in graphics. The display is 640 × 480 with vertical sync on by default. Each original playfield uses three physical pixels per logical pixel.
+
+| Title | Controls | Objective |
+|---|---|---|
+| SINE CIRCUS | Left narrows the wave and right widens it | Avoid the flames and score at each crest |
+| MAZTIC | Tap A to switch mirrors or hold A for half a second to retry | Put all balls on goals as the timer expires |
+| SKI ZONE | Move in eight directions | Follow gates upwards to score more and avoid the posts |
+| DARUMATRON | Tap left or B to shoot from the left, right or A from the right | Avoid overhangs, keep the floor up and collect green bonuses |
+
+A starts, Start pauses or resumes and Select returns to the title. Select again exits. Use the D-pad or left stick. Keyboard equivalents are arrows, Z or Space or Enter for A, X for B, P for Start and Escape for Select.
+
+Each game has its own text file named after its launcher in the Collection data folder. MAZTIC saves the unlocked level on advancement. The other three save high scores at game over, return to title and exit. A temporary file is renamed on success. A write failure keeps the record in memory for retry. The three score games replay the last run from memory after two seconds at the title.
+
+## Sources and differences
+
+- [Petit Game Lib](https://github.com/abagames/petit-game-lib/tree/98e7cc1bea8634d9f02ecd79a307f90f6ea6c215) by ABA Games, 2019. SINE CIRCUS, MAZTIC, SKI ZONE and the terminal letter patterns.
+- [DARUMATRON](https://github.com/abagames/darumatron/tree/22d23079a7e6f963a0f1bef104702f5231141eff) by ABA Games, 2017. Local scores and redrawn pixel graphics.
+- [Moonrit](https://github.com/abagames/moonrit/tree/7725a2cf676fd237ca3f65b7eb707b4b10f7f169) by ABA Games, 2019. HUD font.
+
+MIT notices in LICENSE.txt. This adaptation uses synthesized sound effects and omits the online leaderboard and browser music. Arcade random sequences differ from the originals. MAZTIC keeps the level generator and its 60 generation ticks.
+
+## Build and verification
+
+Run `python3 tools/titles.py` from the Collection root. Run `bash ports/petitgames/build.sh WORKDIR` with the pinedra-arm image and Collection runtime under WORKDIR/runtime. Install the entire petitgames-mister package.
+
+Run `bash ports/petitgames/test.sh` with Clang, SDL2 development files and pkg-config for dummy-driver tests under ASan and UBSan. The suite deliberately causes three save failures and checks the retries. It covers the four launchers, a virtual controller, pause, replays, independent records, the first 51 puzzles and progression.
