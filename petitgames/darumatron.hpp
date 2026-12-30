@@ -72,7 +72,7 @@ struct Darumatron : Game {
                     multiplier = 1;
                 add(1, d.x, d.y);
                 floorSpeed -= .1;
-                auto next = spawn(pile.back().y - 25, false);
+                auto next = spawn(std::min(0., pile.back().y) - 25, false);
                 std::move(pile.begin() + i + 1, pile.end(), pile.begin() + i);
                 pile.back() = next;
                 continue;

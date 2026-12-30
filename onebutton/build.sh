@@ -8,4 +8,4 @@ docker run --network none --rm -u "$(id -u):$(id -g)" -v "$here:/src:ro" -v "$w/
     arm-linux-gnueabihf-g++ -std=c++17 -O3 -Wall -Wextra -Werror -mcpu=cortex-a9 -mfpu=neon -mfloat-abi=hard \
     -static-libstdc++ -static-libgcc -I/r/include -I/r/sdl2/include/SDL2 /src/main.cpp \
     -L/r/lib -Wl,-rpath-link,/r/lib -lSDL2 -lm -s -o /out/onebutton
-cp "$here/"{ropes.sh,invorb.sh,imball.sh,refrev.sh,run.sh,LICENSE.txt,VERSION,buttons.txt} "$out/"
+cp "$here/"{ropes.sh,invorb.sh,imball.sh,refrev.sh,run.sh,LICENSE.txt,LICENSE-libstdc++.txt,VERSION,buttons.txt} "$out/"

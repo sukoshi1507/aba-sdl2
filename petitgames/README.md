@@ -13,6 +13,10 @@ A starts, Start pauses or resumes and Select returns to the title. Select again 
 
 Each game has its own text file named after its launcher in the Collection data folder. MAZTIC saves the unlocked level on advancement. The other three save high scores at game over, return to title and exit. A temporary file is renamed on success. A write failure keeps the record in memory for retry. The three score games replay the last run from memory after two seconds at the title.
 
+The simulation runs at 60 steps per second even at lower display rates. A or Start begins a new game during a replay. Release A after starting before using it in play. The title shows the last score.
+
+The ARM executable links GNU libstdc++ statically. See LICENSE-libstdc++.txt for GPLv3 and the GCC Runtime Library Exception.
+
 ## Sources and differences
 
 - [Petit Game Lib](https://github.com/abagames/petit-game-lib/tree/98e7cc1bea8634d9f02ecd79a307f90f6ea6c215) by ABA Games, 2019. SINE CIRCUS, MAZTIC, SKI ZONE and the terminal letter patterns.

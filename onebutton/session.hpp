@@ -32,7 +32,8 @@ struct Session {
     std::vector<bool> tape;
     uint32_t replaySeed = 1;
     bool quit = false, dirty = false;
-    int record = 0, age = 0, cue = -1;
+    bool blockA = false;
+    int lastScore = 0, record = 0, age = 0, cue = -1;
     Session(const TitleInfo &t, uint32_t s)
         : info(t), file(std::string(t.id) + ".txt"), temp(file + ".tmp"), seed(s) {
         std::ifstream in(file);
@@ -47,6 +48,7 @@ struct Session {
         game->reset();
         age = 0;
     }
+    int displayedScore() const { return state == Title ? lastScore : game->score; }
     void save() {
         if (state != Replay && game->score > record) {
             record = game->score;
@@ -68,6 +70,8 @@ struct Session {
         cue = -1;
         bool start = in.start && !old.start;
         if (in.back && !old.back) {
+            if (state == Playing || state == Pause)
+                lastScore = game->score;
             save();
             if (state == Title)
                 quit = true;
@@ -77,9 +81,10 @@ struct Session {
             }
             return;
         }
-        if (state == Title || state == Over) {
-            if ((start || (in.a && !old.a)) && (state == Title || age > 20)) {
+        if (state == Title || state == Over || state == Replay) {
+            if ((start || (in.a && !old.a)) && (state != Over || age > 20)) {
                 reset();
+                blockA = in.a;
                 state = Playing;
                 cue = 2;
                 replaySeed = seed;
@@ -90,22 +95,19 @@ struct Session {
             } else if (state == Title && ++age >= 120 && !tape.empty()) {
                 state = Replay;
                 reset(true);
-            }
-            return;
-        }
-        if (state == Replay) {
-            if (in.a && !old.a) {
-                reset();
-                state = Playing;
-                cue = 2;
-                replaySeed = seed;
-                tape.clear();
+            } else if (state != Replay) {
+                return;
             } else if (game->over || size_t(game->ticks) >= tape.size()) {
                 reset();
                 state = Title;
             } else
                 game->advance(tape[game->ticks]);
             return;
+        }
+        // Consume the entire launch press. Record only gameplay inputs.
+        if (blockA) {
+            blockA = in.a;
+            in.a = false;
         }
         if (start) {
             state = state == Pause ? Playing : Pause;
@@ -118,6 +120,7 @@ struct Session {
         game->advance(in.a);
         cue = game->cue;
         if (game->over) {
+            lastScore = game->score;
             state = Over;
             age = 0;
             save();

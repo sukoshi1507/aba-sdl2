@@ -9,6 +9,13 @@ static void sessions(const TitleInfo &info, int value) {
     Session s(info, 17);
     assert(s.record == 0);
     s.tick(a);
+    s.tick(a);
+    assert(!s.game->held && !s.game->pressed);
+    s.tick({});
+    s.tick(a);
+    assert(s.game->pressed);
+    s.tick(back);
+    s.tick(a);
     for (int i = 0; i < 18; i++)
         s.tick({i % 5 == 1});
     s.tick(pause);
@@ -26,7 +33,10 @@ static void sessions(const TitleInfo &info, int value) {
     int score = s.game->score, frames = s.game->ticks;
     assert(s.state == Session::Over);
     assert(Session(info, 1).record == score);
-    for (int i = 0; i < 180; i++)
+    for (int i = 0; i < 60; i++)
+        s.tick({});
+    assert(s.state == Session::Title && s.displayedScore() == score);
+    for (int i = 0; i < 120; i++)
         s.tick({});
     assert(s.state == Session::Replay);
     draw(s);
@@ -36,7 +46,12 @@ static void sessions(const TitleInfo &info, int value) {
     s.game->score = 999999;
     s.tick(back);
     assert(s.record == score && s.state == Session::Title);
-    s.tick(a);
+    assert(s.displayedScore() == score);
+    for (int i = 0; i < 120; i++)
+        s.tick({});
+    assert(s.state == Session::Replay);
+    s.tick(pause);
+    assert(s.state == Session::Playing && s.tape.empty());
     s.game->score = value;
     assert(mkdir(s.temp.c_str(), 0700) == 0);
     s.tick(back);
@@ -48,6 +63,14 @@ static void sessions(const TitleInfo &info, int value) {
     printf("%s replay %d frames, %d points, save retry OK\n", info.id, frames, score);
 }
 int main() {
+    for (unsigned fps : {24, 30, 50, 60, 75, 120}) {
+        Clock60 clock(1000000, 0);
+        assert(clock.due(0) == 1);
+        unsigned ticks = 0;
+        for (unsigned i = 1; i <= 10 * fps; ++i)
+            ticks += clock.due(i * 1000000ULL / fps);
+        assert(ticks == 600 && clock.due(20000000) == 12);
+    }
     screen = SDL_CreateRGBSurfaceWithFormat(0, 640, 480, 32, SDL_PIXELFORMAT_RGB888);
     assert(screen);
     int value = 100000;

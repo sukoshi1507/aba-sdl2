@@ -65,7 +65,7 @@ static void draw(const Session &s) {
         auto v = std::to_string(n);
         label(x, 184, v, 0xf5f9ff, v.size() > 7 ? 2 : 3);
     };
-    number(62, g.score);
+    number(62, s.displayedScore());
     number(578, std::max(g.score, s.record));
     if (g.multiplier > 1)
         label(62, 240, "X" + std::to_string(g.multiplier), gold, 3);

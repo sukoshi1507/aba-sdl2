@@ -77,7 +77,7 @@ static void draw(const Session &s) {
         label(center, 40, "ABA", accent, 2);
     if (!s.puzzle()) {
         label(center, 154, "SCORE", accent, size);
-        number(center, 182, g.score);
+        number(center, 182, s.displayedScore());
         label(640 - center, 154, "BEST", gold, size);
         number(640 - center, 182, std::max(g.score, s.record));
     } else {

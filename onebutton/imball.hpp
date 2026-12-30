@@ -33,6 +33,8 @@ struct Imball : Game {
         step = 1;
         gap = 0;
         fast = false;
+        // Adjacent minstd_rand seeds have nearly identical first samples.
+        random.discard(2);
         launch(rnd(-3*pi/8, -pi/4), 0.33);
     }
 

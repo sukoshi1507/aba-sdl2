@@ -20,6 +20,7 @@ int main() {
     assert(d.playerX == 120 && d.shots.size() == 1 && d.shots[0].x == 110);
     d.advance(true);
     assert(d.shots.empty() && d.score == 1);
+    assert(d.pile.back().y <= -24);
     d.advance(false);
     d.left = true;
     d.advance(false);

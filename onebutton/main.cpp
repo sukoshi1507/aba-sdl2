@@ -2,6 +2,21 @@
 #include "view.hpp"
 #include <cstring>
 
+// Keep simulation at 60 Hz independently of the presentation rate.
+// Carry fractions across frames and bound catch-up after a long stall.
+struct Clock60 {
+    Uint64 hz, last, credit;
+    Clock60(Uint64 frequency, Uint64 now) : hz(frequency), last(now), credit(hz) {}
+    unsigned due(Uint64 now) {
+        credit += std::min(now - last, hz / 5) * 60;
+        last = now;
+        unsigned steps = credit / hz;
+        credit %= hz;
+        return steps;
+    }
+    Uint32 waitMs() const { return ((hz - credit) * 1000 + 60 * hz - 1) / (60 * hz); }
+};
+
 struct Controller {
     SDL_Joystick *js = nullptr;
     Input poll() {
@@ -83,7 +98,7 @@ int main(int argc, char **argv) {
             SDL_PauseAudioDevice(dev, 0);
     }
     Controller pad;
-    auto hz = SDL_GetPerformanceFrequency(), next = SDL_GetPerformanceCounter();
+    Clock60 clock(SDL_GetPerformanceFrequency(), SDL_GetPerformanceCounter());
     int status = 0;
     for (unsigned i = 0; !g.quit; ++i) {
         SDL_Event ev;
@@ -92,16 +107,23 @@ int main(int argc, char **argv) {
                 g.quit = true;
         if (g.quit)
             break;
+        unsigned steps = check ? 1 : clock.due(SDL_GetPerformanceCounter());
+        if (!steps) {
+            SDL_Delay(clock.waitMs());
+            continue;
+        }
         Input in = pad.poll();
         if (check) {
             in = {};
             in.a = i == 10 || i == 32;
             in.start = i == 40 || i == 70;
         }
-        g.tick(in);
-        if (dev && g.state == Session::Pause)
-            SDL_ClearQueuedAudio(dev);
-        play(dev, g.cue);
+        while (steps-- && !g.quit) {
+            g.tick(in);
+            if (dev && g.state == Session::Pause)
+                SDL_ClearQueuedAudio(dev);
+            play(dev, g.cue);
+        }
         draw(g);
         if (SDL_UpdateTexture(texture, nullptr, screen->pixels, screen->pitch) ||
             SDL_RenderClear(r) || SDL_RenderCopy(r, texture, nullptr, nullptr)) {
@@ -121,14 +143,6 @@ int main(int argc, char **argv) {
             if (i >= 95)
                 break;
         }
-        if (check)
-            continue;
-        next += hz / 60;
-        auto now = SDL_GetPerformanceCounter();
-        if (next > now)
-            SDL_Delay((next - now) * 1000 / hz);
-        else if (now - next > hz / 10)
-            next = now;
     }
     if (!check)
         g.save();

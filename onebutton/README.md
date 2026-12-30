@@ -11,7 +11,11 @@ Choose any of the four titles directly in Collection. All four launch the same C
 | IMBALL | Reverse the ball horizontally and aim for the automatic paddle | Quadruple the speed |
 | REFREV | Fire and collect N, L and W weapon upgrades | Speed up the ship's automatic movement |
 
-A (Z, Enter or Space) starts a game. Start (P or F1) pauses and resumes. Select (Escape) returns to the title, then exits. After two seconds at the title, the last run replays silently if available. Press A to play again. Replay inputs stay in memory until a new game or exit.
+A (Z, Enter or Space) starts a game. Start (P or F1) pauses and resumes. Select (Escape) returns to the title, then exits. After two seconds at the title, the last run replays silently if available. Replay inputs stay in memory until a new game or exit.
+
+The simulation runs at 60 steps per second even at lower display rates. A or Start begins a new game during a replay. Release A after starting before using it in play. The title shows the last score.
+
+The ARM executable links GNU libstdc++ statically. See LICENSE-libstdc++.txt for GPLv3 and the GCC Runtime Library Exception.
 
 Each game keeps its own best score in the Collection data folder under ropes.txt, invorb.txt, imball.txt or refrev.txt. Game over, returning to the title and normal exit save improvements through a temporary file and rename. A failed write keeps the record in memory for retry.
 
